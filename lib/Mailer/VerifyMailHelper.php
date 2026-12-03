@@ -122,7 +122,7 @@ class VerifyMailHelper {
 	protected function generateVerifiedMailBody(IEMailTemplate $emailTemplate, string $userId, string $link): IEMailTemplate {
 		$emailTemplate->setSubject($this->l10n->t('Welcome to your %s account', [$this->themingDefaults->getName()]));
 		$emailTemplate->addHeader();
-		$emailTemplate->addBodyText($this->l10n->t('Your %s account %s is now verified!', [$this->themingDefaults->getName(), $userId]));
+		$emailTemplate->addBodyText($this->l10n->t('Your %1$s account %2$s is now verified!', [$this->themingDefaults->getName(), $userId]));
 		$leftButtonText = $this->l10n->t('Start using %s', [$this->themingDefaults->getName()]);
 		$emailTemplate->addBodyButtonGroup(
 			$leftButtonText,
@@ -156,7 +156,7 @@ class VerifyMailHelper {
 	protected function generateFailedVerifyMailBody(IEMailTemplate $emailTemplate, string $userId): IEMailTemplate {
 		$emailTemplate->setSubject($this->l10n->t('Your %s account has been disabled', [$this->themingDefaults->getName()]));
 		$emailTemplate->addHeader();
-		$emailTemplate->addBodyText($this->l10n->t('Your %s account %s has been disabled because it was not verified in time.', [$this->themingDefaults->getName(), $userId]));
+		$emailTemplate->addBodyText($this->l10n->t('Your %1$s account %2$s has been disabled because it was not verified in time.', [$this->themingDefaults->getName(), $userId]));
 		$reactivateLink = $this->urlGenerator->linkToRouteAbsolute($this->appName . '.reactivate.showform');
 		$emailTemplate->addBodyButton(
 			$this->l10n->t('Reactivate your account'),
