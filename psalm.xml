@@ -24,5 +24,6 @@
 	<extraFiles>
 		<directory name="vendor" />
 		<directory name="vendor-bin/nextcloud-ocp/vendor/nextcloud/ocp" />
+		<directory name="vendor-bin/nextcloud-ocp/vendor/psr" />
 	</extraFiles>
 </psalm>
