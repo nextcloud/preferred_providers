@@ -4,6 +4,17 @@ This application allows external request of new accounts.
 
 ![screen](https://user-images.githubusercontent.com/14975046/45147329-f829de80-b1c4-11e8-8024-8e53dec98f6c.png)
 
+## Audit log
+
+With the admin_audit app enabled, these actions are written to the audit log. On Nextcloud 36 and later each entry carries its operation id. Tokens and app passwords are never logged.
+
+| Operation | Logged when |
+|-----------|-------------|
+| `preferred_providers.provider_token.reset` | An admin generates a new provider token |
+| `preferred_providers.default_groups.updated` | An admin changes the default groups for all, confirmed or unconfirmed accounts |
+| `preferred_providers.account.confirmed` | A user confirms the email address of a provisioned account |
+| `preferred_providers.app_password.created` | An app password is created for a client after the password was set |
+
 # Test
 ## Web and Mobile Clients
 1. Install and enable the application.

@@ -11,8 +11,10 @@ namespace OCA\Preferred_Providers\Tests\Unit\Controller;
 
 use OC\Authentication\Token\IProvider;
 use OCA\Preferred_Providers\AppInfo\Application;
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCA\Preferred_Providers\Controller\PasswordController;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -20,6 +22,7 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\Security\ICrypto;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -37,6 +40,9 @@ class PasswordControllerTest extends TestCase {
 	private LoggerInterface&MockObject $logger;
 	private IProvider&MockObject $tokenProvider;
 	private ISecureRandom&MockObject $secureRandom;
+	private IEventDispatcher&MockObject $eventDispatcher;
+	/** @var CriticalActionPerformedEvent[] */
+	private array $auditEvents = [];
 
 	private PasswordController $controller;
 
@@ -55,6 +61,14 @@ class PasswordControllerTest extends TestCase {
 
 		$this->l10n->method('t')->willReturnArgument(0);
 
+		$this->auditEvents = [];
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->eventDispatcher->method('dispatchTyped')->willReturnCallback(function (object $event): void {
+			if ($event instanceof CriticalActionPerformedEvent) {
+				$this->auditEvents[] = $event;
+			}
+		});
+
 		$this->controller = new PasswordController(
 			Application::APP_ID,
 			$this->createMock(IRequest::class),
@@ -67,7 +81,31 @@ class PasswordControllerTest extends TestCase {
 			$this->logger,
 			$this->tokenProvider,
 			$this->secureRandom,
+			$this->eventDispatcher,
 		);
+	}
+
+	private function assertAuditEvent(Operation $operation, string $message, array $parameters): void {
+		$this->assertCount(1, $this->auditEvents);
+		$event = $this->auditEvents[0];
+		$this->assertSame($message, $event->getLogMessage());
+		$this->assertSame($parameters, $event->getParameters());
+		if (method_exists($event, 'getOperation')) {
+			$this->assertSame($operation->value, $event->getOperation());
+		}
+	}
+
+	public function testGenerateAppPasswordLogsWithoutToken(): void {
+		$this->secureRandom->method('generate')->willReturn('generated-app-token');
+		$this->tokenProvider->expects($this->once())
+			->method('generateToken')
+			->with('generated-app-token', 'user@example.com', 'user@example.com', null, 'Nextcloud iOS');
+
+		$method = new \ReflectionMethod(PasswordController::class, 'generateAppPassword');
+		$method->invoke($this->controller, 'user@example.com', 'Nextcloud iOS');
+
+		$this->assertAuditEvent(Operation::AppPasswordCreated, 'App password for client %s was created for user %s', ['clientName' => 'Nextcloud iOS', 'userId' => 'user@example.com']);
+		$this->assertNotContains('generated-app-token', $this->auditEvents[0]->getParameters());
 	}
 
 	public function testSetPasswordInvalidToken(): void {

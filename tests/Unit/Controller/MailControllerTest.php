@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace OCA\Preferred_Providers\Tests\Unit\Controller;
 
 use OCA\Preferred_Providers\AppInfo\Application;
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCA\Preferred_Providers\Controller\AccountController;
 use OCA\Preferred_Providers\Controller\MailController;
 use OCA\Preferred_Providers\Mailer\VerifyMailHelper;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
@@ -24,6 +26,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
@@ -41,6 +44,9 @@ class MailControllerTest extends TestCase {
 	private VerifyMailHelper&MockObject $verifyMailHelper;
 	private IGroupManager&MockObject $groupManager;
 	private IAppConfig&MockObject $appConfig;
+	private IEventDispatcher&MockObject $eventDispatcher;
+	/** @var CriticalActionPerformedEvent[] */
+	private array $auditEvents = [];
 
 	private MailController $controller;
 
@@ -60,6 +66,14 @@ class MailControllerTest extends TestCase {
 
 		$this->l10n->method('t')->willReturnArgument(0);
 
+		$this->auditEvents = [];
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->eventDispatcher->method('dispatchTyped')->willReturnCallback(function (object $event): void {
+			if ($event instanceof CriticalActionPerformedEvent) {
+				$this->auditEvents[] = $event;
+			}
+		});
+
 		$this->controller = new MailController(
 			Application::APP_ID,
 			$this->createMock(IRequest::class),
@@ -73,7 +87,18 @@ class MailControllerTest extends TestCase {
 			$this->verifyMailHelper,
 			$this->groupManager,
 			$this->appConfig,
+			$this->eventDispatcher,
 		);
+	}
+
+	private function assertAuditEvent(Operation $operation, string $message, array $parameters): void {
+		$this->assertCount(1, $this->auditEvents);
+		$event = $this->auditEvents[0];
+		$this->assertSame($message, $event->getLogMessage());
+		$this->assertSame($parameters, $event->getParameters());
+		if (method_exists($event, 'getOperation')) {
+			$this->assertSame($operation->value, $event->getOperation());
+		}
 	}
 
 	public function testConfirmMailAddressInvalidToken(): void {
@@ -92,6 +117,7 @@ class MailControllerTest extends TestCase {
 		$response = $this->controller->confirmMailAddress($email, 'validtoken');
 
 		$this->assertInstanceOf(TemplateResponse::class, $response);
+		$this->assertSame([], $this->auditEvents);
 	}
 
 	public function testConfirmMailAddressUserNull(): void {
@@ -102,6 +128,7 @@ class MailControllerTest extends TestCase {
 		$response = $this->controller->confirmMailAddress($email, 'validtoken');
 
 		$this->assertInstanceOf(TemplateResponse::class, $response);
+		$this->assertSame([], $this->auditEvents);
 	}
 
 	public function testConfirmMailAddressHappyPath(): void {
@@ -146,6 +173,7 @@ class MailControllerTest extends TestCase {
 		$response = $this->controller->confirmMailAddress($email, $token);
 
 		$this->assertInstanceOf(RedirectResponse::class, $response);
+		$this->assertAuditEvent(Operation::AccountConfirmed, 'Email address of account %s was confirmed', ['userId' => $email]);
 
 		// sanity check the constant referenced by the controller
 		$this->assertSame(21600, AccountController::validateEmailDelay);

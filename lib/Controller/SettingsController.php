@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Preferred_Providers\Controller;
 
 use OCA\Preferred_Providers\AppInfo\Application;
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCA\Preferred_Providers\Mailer\VerifyMailHelper;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
@@ -19,6 +20,7 @@ use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\AppFramework\OCSController;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
@@ -46,6 +48,7 @@ class SettingsController extends OCSController {
 		private readonly IManager $notificationsManager,
 		private readonly VerifyMailHelper $verifyMailHelper,
 		private readonly \OCP\IAppConfig $appConfig,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 		parent::__construct($appName, $request);
 
@@ -62,6 +65,7 @@ class SettingsController extends OCSController {
 	public function resetToken(): DataResponse {
 		$provider_token = md5($this->secureRandom->generate(10));
 		$this->appConfig->setValueString(Application::APP_ID, 'provider_token', $provider_token);
+		$this->eventDispatcher->dispatchTyped(Operation::ProviderTokenReset->event('The provider token was reset'));
 
 		return new DataResponse(['token' => $provider_token]);
 	}
@@ -88,6 +92,11 @@ class SettingsController extends OCSController {
 		} else {
 			throw new OCSBadRequestException();
 		}
+
+		$this->eventDispatcher->dispatchTyped(Operation::DefaultGroupsUpdated->event('Default groups for %s accounts were set to "%s"', [
+			'scope' => $for,
+			'groups' => implode(',', $groups),
+		]));
 
 		return new DataResponse(['groups' => $groups]);
 	}

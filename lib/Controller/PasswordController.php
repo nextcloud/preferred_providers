@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Preferred_Providers\Controller;
 
 use OC\Authentication\Token\IProvider;
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -18,6 +19,7 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -42,6 +44,7 @@ class PasswordController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IProvider $tokenProvider,
 		private readonly ISecureRandom $secureRandom,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -279,6 +282,10 @@ class PasswordController extends Controller {
 		// generate token
 		$token = $this->secureRandom->generate(72, ISecureRandom::CHAR_HUMAN_READABLE);
 		$this->tokenProvider->generateToken($token, $email, $email, null, $clientName);
+		$this->eventDispatcher->dispatchTyped(Operation::AppPasswordCreated->event('App password for client %s was created for user %s', [
+			'clientName' => $clientName,
+			'userId' => $email,
+		]));
 
 		$serverPath = $this->getServerPath();
 		$redirectUri = 'nc://login/server:' . $serverPath . '&user:' . urlencode($email) . '&password:' . urlencode($token);

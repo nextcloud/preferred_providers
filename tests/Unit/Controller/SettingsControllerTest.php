@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Preferred_Providers\Tests\Unit\Controller;
 
 use OCA\Preferred_Providers\AppInfo\Application;
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCA\Preferred_Providers\Controller\SettingsController;
 use OCA\Preferred_Providers\Mailer\VerifyMailHelper;
 use OCP\App\IAppManager;
@@ -18,12 +19,14 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCS\OCSNotFoundException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\Mail\IEMailTemplate;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
@@ -44,6 +47,9 @@ class SettingsControllerTest extends TestCase {
 	private IManager&MockObject $notificationsManager;
 	private VerifyMailHelper&MockObject $verifyMailHelper;
 	private IAppConfig&MockObject $appConfig;
+	private IEventDispatcher&MockObject $eventDispatcher;
+	/** @var CriticalActionPerformedEvent[] */
+	private array $auditEvents = [];
 
 	private SettingsController $controller;
 
@@ -65,6 +71,14 @@ class SettingsControllerTest extends TestCase {
 		// so this must be stubbed before instantiating the controller.
 		$this->appManager->method('getAppPath')->willReturn('/tmp/app');
 
+		$this->auditEvents = [];
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+		$this->eventDispatcher->method('dispatchTyped')->willReturnCallback(function (object $event): void {
+			if ($event instanceof CriticalActionPerformedEvent) {
+				$this->auditEvents[] = $event;
+			}
+		});
+
 		$this->controller = new SettingsController(
 			Application::APP_ID,
 			$this->createMock(IRequest::class),
@@ -78,7 +92,18 @@ class SettingsControllerTest extends TestCase {
 			$this->notificationsManager,
 			$this->verifyMailHelper,
 			$this->appConfig,
+			$this->eventDispatcher,
 		);
+	}
+
+	private function assertAuditEvent(Operation $operation, string $message, array $parameters): void {
+		$this->assertCount(1, $this->auditEvents);
+		$event = $this->auditEvents[0];
+		$this->assertSame($message, $event->getLogMessage());
+		$this->assertSame($parameters, $event->getParameters());
+		if (method_exists($event, 'getOperation')) {
+			$this->assertSame($operation->value, $event->getOperation());
+		}
 	}
 
 	public function testResetToken(): void {
@@ -94,6 +119,7 @@ class SettingsControllerTest extends TestCase {
 		$data = $response->getData();
 		$this->assertArrayHasKey('token', $data);
 		$this->assertSame(md5('random-string'), $data['token']);
+		$this->assertAuditEvent(Operation::ProviderTokenReset, 'The provider token was reset', []);
 	}
 
 	public function testSetGroupsForAll(): void {
@@ -107,6 +133,7 @@ class SettingsControllerTest extends TestCase {
 
 		$this->assertInstanceOf(DataResponse::class, $response);
 		$this->assertSame(['g1'], $response->getData()['groups']);
+		$this->assertAuditEvent(Operation::DefaultGroupsUpdated, 'Default groups for %s accounts were set to "%s"', ['scope' => 'all', 'groups' => 'g1']);
 	}
 
 	public function testSetGroupsForConfirmed(): void {
@@ -127,7 +154,11 @@ class SettingsControllerTest extends TestCase {
 
 		$this->expectException(OCSNotFoundException::class);
 
-		$this->controller->setGroups(['missing']);
+		try {
+			$this->controller->setGroups(['missing']);
+		} finally {
+			$this->assertSame([], $this->auditEvents);
+		}
 	}
 
 	public function testSetGroupsBogusTargetThrows(): void {

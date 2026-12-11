@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Preferred_Providers\Controller;
 
+use OCA\Preferred_Providers\AuditLog\Operation;
 use OCA\Preferred_Providers\Mailer\VerifyMailHelper;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -17,6 +18,7 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -41,6 +43,7 @@ class MailController extends Controller {
 		private readonly VerifyMailHelper $verifyMailHelper,
 		private readonly IGroupManager $groupManager,
 		private readonly \OCP\IAppConfig $appConfig,
+		private readonly IEventDispatcher $eventDispatcher,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -98,6 +101,10 @@ class MailController extends Controller {
 				}
 			}
 		}
+
+		$this->eventDispatcher->dispatchTyped(Operation::AccountConfirmed->event('Email address of account %s was confirmed', [
+			'userId' => $email,
+		]));
 
 		// redirect to home, user should already be logged
 		return new RedirectResponse($this->urlGenerator->getAbsoluteURL('/'));
