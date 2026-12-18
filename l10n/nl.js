@@ -1,8 +1,8 @@
 OC.L10N.register(
     "preferred_providers",
     {
-    "User enabled and verification email sent!" : "Gebruiker ingeschakeld en verificatie-e-mail verstuurd!",
-    "Error while sending the verification email" : "Fout bij het versturen van de verificatie-e-mail",
+    "User enabled and verification email sent!" : "Gebruiker ingeschakeld en verificatie-e-mail verzonden!",
+    "Error while sending the verification email" : "Fout bij het verzenden van de verificatie-e-mail",
     "Resend verification email and enable" : "Verificatie-e-mail opnieuw versturen en inschakelen",
     "The token is invalid" : "Het token is ongeldig",
     "The token is expired, please contact your provider" : "Het token is verlopen. Neem contact op met je provider",
@@ -39,7 +39,7 @@ OC.L10N.register(
     "Check your email" : "Controleer je e-mail",
     "If a deactivated account for that address exists, we've sent a new verification link. It expires in 6 hours." : "Als er voor dat adres een gedeactiveerd account bestaat, hebben we een nieuwe verificatielink gestuurd. Deze verloopt over 6 uur.",
     "Enter your email address" : "Voer je e-mailadres in",
-    "Send reactivation email" : "E-mail voor heractivering versturen",
+    "Send reactivation email" : "E-mail voor heractivering verzenden",
     "Preferred providers token" : "Token van voorkeursproviders",
     "WARNING! This token is very important and must be handled carefully. You should only give it to a Nextcloud official!" : "WAARSCHUWING! Dit token is erg belangrijk en moet zorgvuldig worden behandeld. Geef het alleen aan een officiële medewerker van Nextcloud!",
     "Your provider token" : "Je providertoken",
