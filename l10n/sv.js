@@ -5,7 +5,7 @@ OC.L10N.register(
     "Error while sending the verification email" : "Det gick inte att skicka verifieringsmeddelandet",
     "Resend verification email and enable" : "Skicka verifieringsmeddelandet igen och aktivera",
     "The token is invalid" : "Ogiltig token",
-    "The token is expired, please contact your provider" : "Tokenen har gått ut. Kontakta din leverantör.",
+    "The token is expired, please contact your provider" : "Token har gått ut. Kontakta din leverantör.",
     "Password too long" : "Lösenordet är för långt",
     "Unable to set the password. Contact your provider." : "Det gick inte att ange lösenordet. Kontakta din leverantör.",
     "One more step required" : "Ytterligare ett steg krävs",
@@ -41,12 +41,12 @@ OC.L10N.register(
     "Enter your email address" : "Ange din e-postadress",
     "Send reactivation email" : "Skicka e-post för återaktivering",
     "Preferred providers token" : "Token för rekommenderade leverantörer",
-    "WARNING! This token is very important and must be handled carefully. You should only give it to a Nextcloud official!" : "VARNING! Den här tokenen är mycket viktig och måste hanteras varsamt. Ge den endast till en företrädare för Nextcloud.",
+    "WARNING! This token is very important and must be handled carefully. You should only give it to a Nextcloud official!" : "VARNING! Den här token är mycket viktig och måste hanteras varsamt. Ge den endast till en företrädare för Nextcloud!",
     "Your provider token" : "Din leverantörstoken",
     "Reset your token" : "Återställ din token",
     "Preferred providers groups" : "Grupper för rekommenderade leverantörer",
     "Select the groups to which each new account will be added." : "Välj vilka grupper varje nytt konto ska läggas till i.",
-    "Select the groups that will be assigned to each unconfirmed account. They will be deleted once the account has been verified." : "Välj vilka grupper som ska tilldelas varje obekräftat konto. Tilldelningarna tas bort när kontot har verifierats.",
+    "Select the groups that will be assigned to each unconfirmed account. They will be deleted once the account has been verified." : "Välj vilka grupper som ska tilldelas varje obekräftat konto. Grupperna tas bort när kontot har verifierats.",
     "Select the groups that will be assigned to each confirmed account." : "Välj vilka grupper som ska tilldelas varje bekräftat konto."
 },
 "nplurals=2; plural=(n != 1);");
