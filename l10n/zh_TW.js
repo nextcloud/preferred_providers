@@ -15,7 +15,7 @@ OC.L10N.register(
     "Welcome to your %s account" : "歡迎使用您的 %s 帳號",
     "Your %1$s account %2$s is now verified!" : "您的 %1$s 帳號 %2$s 現在已通過驗證！",
     "Start using %s" : "開始使用 %s",
-    "Install mobile or desktop client" : "安裝行動或桌面客戶端",
+    "Install mobile or desktop client" : "安裝行動或桌面用戶端",
     "Verify your %s account" : "驗證您的 %s 帳號",
     "Just one step left to complete your account setup." : "還有一步就可以完成您的帳號設定。",
     "Click here to verify your email address" : "點擊此處以驗證您的電子郵件地址",
