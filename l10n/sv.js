@@ -24,7 +24,7 @@ OC.L10N.register(
     "Reactivate your account" : "Återaktivera ditt konto",
     "Simple signup" : "Enkel registrering",
     "A confirmation mail was sent to {email}. Make sure to confirm the account within 6 hours." : "Ett e-postmeddelande med bekräftelse skickades till {email}. Se till att bekräfta kontot inom 6 timmar.",
-    "Please verify your email address" : "Bekräfta din e-postadress",
+    "Please verify your email address" : "Verifiera din e-postadress",
     "Preferred providers" : "Rekommenderade leverantörer",
     "Preferred Providers" : "Rekommenderade leverantörer",
     "Allow Nextcloud to request user accounts" : "Tillåt Nextcloud att begära användarkonton",
